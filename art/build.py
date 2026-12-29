@@ -186,7 +186,7 @@ def keyboard():
     for r, (_, name, c, _) in enumerate(STACK): A.add(cube(32, 366 + r * 33, 17, 6, C[c])); A.text(66, 381 + r * 33, name, 21, INK, "b")
     A.css = (".p{animation:p 7s ease-out infinite}@keyframes p{0%,11%,100%{transform:translateY(0)}5%{transform:translateY(19px)}}"
              ".g{opacity:0;animation:g 7s ease-out infinite}@keyframes g{0%,16%,100%{opacity:0}5%{opacity:.42}}")
-    A.save("keyboard")
+    A.save("stack-keyboard")
 
 def tools(sid, name, c, items):
     A = Art(440, 236, f"{name}: {', '.join(n for _, n in items)}"); col = C[c]
