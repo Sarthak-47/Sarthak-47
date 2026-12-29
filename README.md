@@ -22,8 +22,11 @@ Also worth a look: [Taper](https://github.com/Sarthak-47/Taper-Razorpay), a paym
 ## Tech stack
 
 <p>
-<img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/main/art/keyboard.svg" width="410" alt="A keyboard with a logo on every key">
-<img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/main/art/stack.svg" width="410" alt="Languages: Python, TypeScript, JavaScript, Rust, Go, Java, C++, C. AI and data: PyTorch, TensorFlow, Keras, scikit-learn, Hugging Face, Ollama, pandas, NumPy. Apps and APIs: React, Next.js, Node.js, Tauri, Electron, FastAPI, Spring Boot, Express. Storage and shipping: PostgreSQL, MySQL, MongoDB, SQLite, Redis, Docker, Kubernetes, GitHub Actions.">
+<img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/main/art/keyboard.svg?v=2" width="824" alt="A keyboard with a logo on each of its 32 keys">
+<img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/main/art/stack-languages.svg" width="410" alt="Languages: Python, TypeScript, JavaScript, Rust, Go, Java, C++, C">
+<img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/main/art/stack-ai.svg" width="410" alt="AI and data: PyTorch, TensorFlow, Keras, scikit-learn, Hugging Face, Ollama, pandas, NumPy">
+<img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/main/art/stack-apps.svg" width="410" alt="Apps and APIs: React, Next.js, Node.js, Tauri, Electron, FastAPI, Spring Boot, Express">
+<img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/main/art/stack-storage.svg" width="410" alt="Storage and shipping: PostgreSQL, MySQL, Redis, MongoDB, SQLite, Docker, Kubernetes, GitHub Actions">
 </p>
 
 ## GitHub stats

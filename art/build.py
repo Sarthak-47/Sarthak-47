@@ -162,30 +162,43 @@ def slab(ox, oy, a, x0, y0, x1, y1, z0, z1, c, extra="", top=None):
             f'<path d="M{P(x1,y1,z1)}L{P(x1,y0,z1)}L{P(x1,y0,z0)}L{P(x1,y1,z0)}Z" fill="{dim(c,.52)}"/>'
             f'<path {extra} d="M{P(x0,y0,z1)}L{P(x1,y0,z1)}L{P(x1,y1,z1)}L{P(x0,y1,z1)}Z" fill="{top or lit(c,.18)}"/>')
 
-STACK = [("Languages", "v", ["Python, TypeScript, JavaScript,", "Rust, Go, Java, C++, C"], "python typescript javascript rust go openjdk cplusplus c"),
-         ("AI and data", "p", ["PyTorch, TensorFlow, Keras, scikit-learn,", "Hugging Face, Ollama, pandas, NumPy"], "pytorch tensorflow keras scikitlearn huggingface ollama pandas numpy"),
-         ("Apps and APIs", "o", ["React, Next.js, Node.js, Tauri, Electron,", "FastAPI, Spring Boot, Express"], "react nextdotjs nodedotjs tauri electron fastapi springboot express"),
-         ("Storage and shipping", "y", ["PostgreSQL, MySQL, MongoDB, SQLite,", "Redis, Docker, Kubernetes, GitHub Actions"], "postgresql mysql mongodb sqlite redis docker kubernetes githubactions")]
+STACK = [("languages", "Languages", "v", "python:Python typescript:TypeScript javascript:JavaScript rust:Rust go:Go openjdk:Java cplusplus:C++ c:C"),
+         ("ai", "AI and data", "p", "pytorch:PyTorch tensorflow:TensorFlow keras:Keras scikitlearn:scikit-learn huggingface:Hugging_Face ollama:Ollama pandas:pandas numpy:NumPy"),
+         ("apps", "Apps and APIs", "o", "react:React nextdotjs:Next.js nodedotjs:Node.js tauri:Tauri electron:Electron fastapi:FastAPI springboot:Spring_Boot express:Express"),
+         ("storage", "Storage and shipping", "y", "postgresql:PostgreSQL mysql:MySQL redis:Redis mongodb:MongoDB sqlite:SQLite docker:Docker kubernetes:Kubernetes githubactions:GitHub_Actions")]
+STACK = [(i, n, c, [t.replace("_", " ").split(":") for t in tools.split()]) for i, n, c, tools in STACK]
 BRAND = dict(python="#6CB4F0", typescript="#5AA2F0", javascript="#F7DF1E", rust="#F2A17B", go="#3CCBEE", openjdk="#FF9D4D", cplusplus="#6FA8E8", c="#B4C6DC", pytorch="#FF6A4D",
              tensorflow="#FF9A2E", keras="#FF5A5A", scikitlearn="#F9A03F", huggingface="#FFD21E", ollama="#FFFFFF", pandas="#B49BFF", numpy="#6FC3F0", react="#61DAFB", nextdotjs="#FFFFFF",
              nodedotjs="#7CC76A", tauri="#FFC131", electron="#8FE0EE", fastapi="#2BD0B4", springboot="#7FD04B", express="#FFFFFF", postgresql="#7FA9F5", mysql="#6FB3D6", mongodb="#58C06A",
              sqlite="#6DB9EA", redis="#FF5B4F", docker="#4AA8FF", kubernetes="#6D97FF", githubactions="#5AA9FF")
 
-def stack():
-    A = Art(440, 326, "A keyboard with a logo on every key"); a = 33.4; ox, oy = 151, 76
-    A.add(slab(ox, oy, a, -.2, -.2, 8.2, 4.2, -18, -3, "#3A2F52"))
-    for r, (_, c, _, logos) in enumerate(STACK):
-        for i, l in enumerate(logos.split()):
-            cx, cy = ox + (i - r) * a, oy + (i + r + 1) * a / 2 - 15
-            A.add(f'<g class="p" style="animation-delay:{(i+r)*.13-7:.2f}s">' + slab(ox, oy, a, i + .05, r + .05, i + .95, r + .95, 0, 15, C[c], top="#241B36")
-                  + f'<path transform="translate({cx:.1f} {cy:.1f}) matrix(.98 .49 -.98 .49 0 0) translate(-12 -12)" fill="{BRAND[l]}" d="{shapes["logos"][l]}"/></g>')
-    A.css = ".p{animation:p 7s ease-out infinite}@keyframes p{0%,11%,100%{transform:translateY(0)}5%{transform:translateY(11px)}}"
+def keyboard():
+    count = sum(len(t) for *_, t in STACK); a = 65; ox, oy = 304, 62
+    A = Art(880, 506, f"A keyboard with {count} keys, one logo on each")
+    A.add(slab(ox, oy, a, -.2, -.2, 8.2, 4.2, -34, -6, "#3A2F52"))
+    for r, (_, _, c, tools) in enumerate(STACK):
+        for i, (l, _) in enumerate(tools):
+            cx, cy = ox + (i - r) * a, oy + (i + r + 1) * a / 2 - 26; delay = f'style="animation-delay:{(i+r)*.13-7:.2f}s"'
+            A.add(f'<g class="p" {delay}>' + slab(ox, oy, a, i + .045, r + .045, i + .955, r + .955, 0, 26, C[c], top="#241B36")
+                  + slab(ox, oy, a, i + .045, r + .045, i + .955, r + .955, 26, 26, C[c], f'class="g" {delay}', BRAND[l])
+                  + f'<path transform="translate({cx:.1f} {cy:.1f}) matrix(1.72 .86 -1.72 .86 0 0) translate(-12 -12)" fill="{BRAND[l]}" d="{shapes["logos"][l]}"/></g>')
+    A.text(846, 80, f"{count} tools", 54, INK, "b", "end"); A.text(846, 110, "I build with", 21, "#D8D0E6", "r", "end")
+    for r, (_, name, c, _) in enumerate(STACK): A.add(cube(32, 366 + r * 33, 17, 6, C[c])); A.text(66, 381 + r * 33, name, 21, INK, "b")
+    A.css = (".p{animation:p 7s ease-out infinite}@keyframes p{0%,11%,100%{transform:translateY(0)}5%{transform:translateY(19px)}}"
+             ".g{opacity:0;animation:g 7s ease-out infinite}@keyframes g{0%,16%,100%{opacity:0}5%{opacity:.42}}")
     A.save("keyboard")
-    A = Art(440, 326, "Tech stack. " + " ".join(f"{n}: {' '.join(l)}." for n, _, l, _ in STACK))
-    for r, (name, c, rows, _) in enumerate(STACK):
-        y = 44 + r * 73; A.add(cube(27, y - 13, 13, 5, C[c])); A.text(54, y, name, 20, INK, "b")
-        for j, t in enumerate(rows): A.text(27, y + 23 + j * 19.5, t, 16.4, "#D8D0E6")
-    A.save("stack")
+
+def tools(sid, name, c, items):
+    A = Art(440, 236, f"{name}: {', '.join(n for _, n in items)}"); col = C[c]
+    A.add(cube(27, 27, 18, 6, col)); A.text(62, 44, name, 25, INK, "b"); x, y, h, size = 27, 66, 42, 17
+    for l, n in items:
+        w = A.width(n, size) + 53
+        if x + w > 415: x = 27; y += h + 9
+        A.add(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{h}" rx="7" fill="{mix(BG, BRAND[l], .1)}" stroke="{mix(BG, BRAND[l], .42)}" stroke-width="1.2"/>'
+              f'<path transform="translate({x+12:.1f} {y+10.5}) scale(.875)" fill="{BRAND[l]}" d="{shapes["logos"][l]}"/>')
+        A.text(x + 41, y + 27, n, size, "#F0EAF8"); x += w + 8
+    assert y + h < 226, (name, y)
+    A.save(f"stack-{sid}")
 
 # ---------- live stats ----------
 def gql(q): return json.loads(subprocess.run(["gh", "api", "graphql", "-f", f"query={q}"], capture_output=True, text=True, encoding="utf-8", check=True).stdout)["data"]["user"]
@@ -279,6 +292,6 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if "--live" not in sys.argv:
         if "ICONS" in os.environ: load_shapes()
-        banner(); stack(); key("linkedin", "LinkedIn", "linkedin", "#2B7BE4"); key("email", "Email", "gmail", "#F0523D")
+        banner(); keyboard(); [tools(*x) for x in STACK]; key("linkedin", "LinkedIn", "linkedin", "#2B7BE4"); key("email", "Email", "gmail", "#F0523D")
         for p in PROJECTS: project(p)
     numbers(); city(); languages()
