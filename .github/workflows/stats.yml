@@ -1,0 +1,28 @@
+name: Rebuild the stats
+
+on:
+  schedule:
+    - cron: "17 19 * * *" # shortly after midnight in India
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw the city and the language bar from live data
+        run: OUT=dist python3 art/build.py --live
+      - name: Replace the stats branch (one commit, no history)
+        run: |
+          cd dist
+          git init -q -b stats
+          git config user.name "Sarthak-47"
+          git config user.email "0906sarthak@gmail.com"
+          git add .
+          git commit -qm "Rebuild the stats"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" stats
