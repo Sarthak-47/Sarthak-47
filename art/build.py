@@ -52,23 +52,29 @@ def load_shapes():
 
 class Art:
     def __init__(s, w, h, label, panel=True):
-        s.w, s.h, s.label, s.body, s.used, s.css = w, h, label, [], {}, ""
+        s.w, s.h, s.label, s.body, s.css = w, h, label, [], ""
         if panel: s.add(f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="18" fill="{BG}" stroke="{EDGE}" stroke-width="2"/>')
     def add(s, x): s.body.append(x)
     def width(s, t, size, face="r"): return sum(shapes["glyphs"][face + ch][1] for ch in t) * size / 1000
     def text(s, x, y, t, size, fill=INK, face="r", anchor="start", matrix=None):
         w = s.width(t, size, face); dx = {"start": 0, "middle": -w / 2, "end": -w}[anchor]; k = size / 1000; out = []; at = 0
         for ch in t:
-            d, adv = shapes["glyphs"][face + ch]; i = f"{face}{ord(ch)}"
-            if d: s.used[i] = d; out.append(f'<use href="#{i}" x="{at}"/>')
-            at += adv
+            d, adv = shapes["glyphs"][face + ch]; out.append(shift(d, at)); at += adv
         m = f"translate({x+dx:.1f} {y:.1f})" if not matrix else f"translate({x:.1f} {y:.1f}) matrix({matrix}) translate({dx:.1f} 0)"
-        s.add(f'<g transform="{m} scale({k:.4f})" fill="{fill}">{"".join(out)}</g>')
+        s.add(f'<g transform="{m} scale({k:.4f})" fill="{fill}"><path d="{"".join(out)}"/></g>')
     def save(s, name):
-        defs = "".join(f'<path id="{i}" d="{d}"/>' for i, d in s.used.items())
         (OUT / f"{name}.svg").write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{s.w}" height="{s.h}" viewBox="0 0 {s.w} {s.h}" role="img" aria-label="{s.label}">'
-            f'<style>{s.css}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><defs>{defs}</defs>{"".join(s.body)}</svg>', encoding="utf-8")
+            f'<style>{s.css}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>{"".join(s.body)}</svg>', encoding="utf-8")
+
+def shift(d, dx):
+    """Move a glyph right. A line of text is one path, because browsers can drop tiny separate letters."""
+    out = []
+    for c, args in re.findall(r"([A-Z])([^A-Z]*)", d):
+        n = [float(v) for v in re.findall(r"-?\d*\.?\d+", args)]
+        if c != "V": n = [v + dx if c == "H" or i % 2 == 0 else v for i, v in enumerate(n)]
+        out.append(c + " ".join(f"{v:g}" for v in n))
+    return "".join(out)
 
 # ---------- blocks ----------
 def cube(x, y, s, d, c, top=True, side=True):
