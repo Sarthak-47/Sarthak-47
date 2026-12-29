@@ -1,11 +1,12 @@
 """Builds the profile artwork out of blocks.
 
   python art/build.py          everything (needs fonttools and the Rubik font)
-  python art/build.py --live   only the two stats panels (needs only the gh command)
+  python art/build.py --live   only the three stats panels (needs only the gh command)
 
 Letter outlines (Rubik, SIL OFL) and logos (Simple Icons, CC0) are stored in shapes.json.
 """
-import base64, collections, datetime as dt, json, math, os, subprocess, sys
+import base64, collections, datetime as dt, json, math, os, re, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -33,7 +34,6 @@ shapes = json.loads(SHAPES.read_text()) if SHAPES.exists() else {"glyphs": {}, "
 CHARS = "".join(chr(i) for i in range(32, 127))
 
 def load_shapes():
-    import re
     from fontTools.ttLib import TTFont
     from fontTools.pens.svgPathPen import SVGPathPen
     from fontTools.pens.transformPen import TransformPen
@@ -195,7 +195,10 @@ def city():
     weeks = cal["weeks"]; days = [d for w in weeks for d in w["contributionDays"]]; peak = max(days, key=lambda d: d["contributionCount"]); top = max(peak["contributionCount"], 1)
     run = best = 0
     for d in days: run = run + 1 if d["contributionCount"] else 0; best = max(best, run)
-    active = sum(d["contributionCount"] > 0 for d in days); when = dt.date.fromisoformat(peak["date"]); total = f'{cal["totalContributions"]:,}'
+    active = sum(d["contributionCount"] > 0 for d in days); total = f'{cal["totalContributions"]:,}'
+    months = collections.Counter()
+    for d in days: months[d["date"][:7]] += d["contributionCount"]
+    month, most = months.most_common(1)[0]
     A = Art(880, 520, f"{total} contributions in the past year, drawn as a city. Longest streak {best} days."); a = 13.55; ox, oy = 128, 92
     A.add(slab(ox, oy, a, -.5, -.5, len(weeks) + .5, 7.5, -12, 0, "#33284A")); seen = None
     for x, w in enumerate(weeks):
@@ -209,10 +212,48 @@ def city():
             A.text(ox + (x - 8.6) * a, oy + (x + 8.6) * a / 2 + 14, dt.date.fromisoformat(w["contributionDays"][0]["date"]).strftime("%b"), 17, SUB, "r", matrix="1 .5 -1 .5 0 0")
         seen = m
     A.text(846, 78, total, 62, INK, "b", "end"); A.text(846, 108, "contributions in the past year", 19, "#D2C9E2", "r", "end")
-    for i, (n, t) in enumerate(((f"{best} days", "longest streak"), (f"{active} days", "active this year"), (f'{peak["contributionCount"]} in a day', f"busiest, on {when.day} {when:%B}"))):
+    for i, (n, t) in enumerate(((f"{best} days", "longest streak"), (f"{active} days", "active this year"), (f"{most} in {dt.date.fromisoformat(month + '-01'):%B}", "best month"))):
         y = 362 + i * 54; A.add(cube(32, y - 17, 17, 6, RAMP[[0, 2, 4][i]])); A.text(66, y, n, 25, INK, "b"); A.text(66, y + 21, t, 17.5, "#D8D0E6")
     A.css = ".c{animation:c 8s cubic-bezier(.3,0,.3,1) infinite}@keyframes c{0%,12%,100%{transform:translateY(0)}5%{transform:translateY(-11px)}}"
     A.save("city")
+
+DIGITS = {"0": " ### |#   #|#   #|#   #|#   #|#   #| ### ", "1": " # |## | # | # | # | # |###", "2": " ### |#   #|    #|   # |  #  | #   |#####", "3": "#### |    #|    #| ### |    #|    #|#### ",
+          "4": "#   #|#   #|#   #|#####|    #|    #|    #", "5": "#####|#    |#### |    #|    #|#   #| ### ", "6": " ### |#    |#    |#### |#   #|#   #| ### ", "7": "#####|    #|   # |   # |  #  |  #  |  #  ",
+          "8": " ### |#   #|#   #| ### |#   #|#   #| ### ", "9": " ### |#   #|#   #| ####|    #|    #| ### ", ",": "  |  |  |  |  | #|# ", "K": FONT["K"]}
+# My own projects, counted for lines and tests. Team work and code built on other projects is left out.
+MINE = "ARGUS crtgrphr Converge OpenChalk Dross Orion Kerberon Mimir Taper-Razorpay Apex-Workspace".split()
+CODE = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".rs", ".go", ".java"}
+TEST = re.compile(r"^\s*(?:async )?def test_|^\s*(?:it|test)(?:\.each\([^\n]*\))?\(|#\[(?:tokio::)?test\]|^func Test|@Test\b", re.M)
+
+def measure():
+    """(non-blank lines of code, tests) across MINE, from fresh shallow clones."""
+    def one(repo):
+        d = Path(tmp, repo); subprocess.run(["git", "clone", "-q", "--depth", "1", f"https://github.com/{USER}/{repo}.git", str(d)], check=True)
+        n = t = 0
+        for f in subprocess.run(["git", "-C", str(d), "ls-files"], capture_output=True, text=True, encoding="utf-8", check=True).stdout.splitlines():
+            if Path(f).suffix in CODE and not re.search(r"node_modules|/dist/|vendor|\.min\.|\.gen\.|generated", f) and (d / f).is_file():
+                x = (d / f).read_text(encoding="utf-8", errors="ignore"); n += sum(1 for l in x.splitlines() if l.strip()); t += len(TEST.findall(x))
+        return n, t
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, ThreadPoolExecutor(5) as pool:
+        got = list(pool.map(one, MINE))
+    return sum(n for n, _ in got), sum(t for _, t in got)
+
+def numbers():
+    code, tests = measure()
+    releases = sum(r["releases"]["totalCount"] for r in gql('{user(login:"%s"){repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){nodes{name releases{totalCount}}}}}' % USER)["repositories"]["nodes"] if r["name"] not in SKIP)
+    cells = [(f"{code // 1000}K", "lines of code", 0, .3), (f"{tests:,}", "tests written", .36, .68), (f"{releases:,}", "releases shipped", .74, 1)]
+    A = Art(880, 176, ", ".join(f"{n} {t}" for n, t, _, _ in cells)); s, d = 11, 5
+    grids = [[".".join(DIGITS[ch].split("|")[j].replace(" ", ".") for ch in n) for j in range(7)] for n, _, _, _ in cells]
+    widths = [max(len(g[0]) * s + d, A.width(t, 21)) for g, (_, t, _, _) in zip(grids, cells)]; gap = (812 - sum(widths)) / (len(cells) - 1); x = 34; at = 0
+    for g, w, (_, label, h0, h1) in zip(grids, widths, cells):
+        for i in range(len(g[0])):
+            c = heat(h0 + (h1 - h0) * i / len(g[0])); o = ""
+            for j in range(6, -1, -1):
+                if g[j][i] != ".": o += cube(x + i * s, 33 + j * s, s, d, c, not (j and g[j - 1][i] != "."), True)
+            A.add(f'<g class="h" style="animation-delay:{at*.06-6:.2f}s">{o}</g>'); at += 1
+        A.text(x, 143, label, 21, "#E4DDF0"); x += w + gap
+    A.css = ".h{animation:h 6s cubic-bezier(.3,0,.3,1) infinite}@keyframes h{0%,14%,100%{transform:translateY(0)}6%{transform:translateY(-10px)}}"
+    A.save("numbers")
 
 LANG = {"TypeScript": "#4C9BF5", "Python": "#FFC83D", "JavaScript": "#FF8A2B", "Java": "#FF4B4B", "Rust": "#C22FC9", "Go": "#37D3C5", "Other": "#857A9C"}
 def languages():
@@ -240,4 +281,4 @@ if __name__ == "__main__":
         if "ICONS" in os.environ: load_shapes()
         banner(); stack(); key("linkedin", "LinkedIn", "linkedin", "#2B7BE4"); key("email", "Email", "gmail", "#F0523D")
         for p in PROJECTS: project(p)
-    city(); languages()
+    numbers(); city(); languages()

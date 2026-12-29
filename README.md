@@ -29,6 +29,9 @@ Also worth a look: [Taper](https://github.com/Sarthak-47/Taper-Razorpay), a paym
 ## GitHub stats
 
 <p>
+<img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/stats/numbers.svg" width="824" alt="Lines of code, tests and releases across my projects">
+</p>
+<p>
 <img src="https://raw.githubusercontent.com/Sarthak-47/Sarthak-47/stats/city.svg" width="824" alt="My contributions over the past year, drawn as a city. Each tower is one day.">
 </p>
 <p>

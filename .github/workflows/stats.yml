@@ -15,7 +15,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Draw the city and the language bar from live data
+      - name: Draw the stats from live data
         run: OUT=dist python3 art/build.py --live
       - name: Replace the stats branch (one commit, no history)
         run: |
